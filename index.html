@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AttendCloud Pro — Cloud-Based Attendance Management System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+    }
+    .pulse-dot {
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.2); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col lg:flex-row">
+
+  <!-- Sidebar Navigation -->
+  <aside class="w-full lg:w-72 bg-slate-900 text-white flex flex-col justify-between p-6 shrink-0">
+    <div>
+      <!-- Brand Header -->
+      <div class="flex items-center gap-3 pb-6 border-b border-slate-800">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+          <i class="fa-solid fa-cloud text-white text-lg"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-lg tracking-tight leading-none">AttendCloud <span class="text-cyan-400">Pro</span></h1>
+          <p class="text-xs text-slate-400 mt-1">Cloud Attendance System</p>
+        </div>
+      </div>
+
+      <!-- Cloud Status Badge -->
+      <div class="mt-5 bg-slate-800/80 border border-slate-700/70 rounded-xl p-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 pulse-dot"></span>
+          <span class="text-xs font-medium text-slate-200">Cloud Sync Active</span>
+        </div>
+        <span id="sync-time" class="text-[11px] text-slate-400">Just now</span>
+      </div>
+
+      <!-- Role Switcher -->
+      <div class="mt-6">
+        <label class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block mb-2">Active Portal Role</label>
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-800 p-1 rounded-xl">
+          <button onclick="switchRole('admin')" id="btn-role-admin" class="py-2 px-3 rounded-lg text-xs font-semibold bg-indigo-600 text-white shadow transition">
+            <i class="fa-solid fa-user-shield mr-1"></i> Admin
+          </button>
+          <button onclick="switchRole('student')" id="btn-role-student" class="py-2 px-3 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">
+            <i class="fa-solid fa-user-graduate mr-1"></i> Member
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="mt-6 space-y-1.5" id="sidebar-nav">
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium bg-indigo-600/20 text-cyan-300 border border-indigo-500/30 transition">
+          <i class="fa-solid fa-chart-pie w-4"></i> Live Dashboard
+        </button>
+        <button onclick="switchTab('roster')" data-tab="roster" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+          <i class="fa-solid fa-clipboard-user w-4"></i> Attendance Roster
+        </button>
+        <button onclick="switchTab('qr')" data-tab="qr" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+          <i class="fa-solid fa-qrcode w-4"></i> Smart QR & Geo-Check
+        </button>
+        <button onclick="switchTab('reports')" data-tab="reports" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+          <i class="fa-solid fa-file-csv w-4"></i> Analytics & Export
+        </button>
+      </nav>
+    </div>
+
+    <!-- Bottom Reset / Info -->
+    <div class="pt-6 border-t border-slate-800 mt-8">
+      <button onclick="resetDemoData()" class="w-full py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-medium flex items-center justify-center gap-2 transition">
+        <i class="fa-solid fa-rotate-right"></i> Reset Cloud Demo Data
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 p-5 sm:p-8 lg:p-10 max-w-7xl mx-auto w-full">
+
+    <!-- Top Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+      <div>
+        <span id="role-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-700 mb-2">
+          <i class="fa-solid fa-shield-halved"></i> Administrator / Faculty Console
+        </span>
+        <h2 id="page-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Cloud Attendance Overview</h2>
+        <p id="current-date-display" class="text-sm text-slate-500 mt-0.5"></p>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button onclick="openAddModal()" id="add-member-btn" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-md shadow-indigo-600/20 flex items-center gap-2 transition">
+          <i class="fa-solid fa-plus"></i> Add Student / Staff
+        </button>
+        <button onclick="exportCSV()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-sm font-semibold flex items-center gap-2 transition">
+          <i class="fa-solid fa-download text-indigo-600"></i> Export CSV
+        </button>
+      </div>
+    </header>
+
+    <!-- STUDENT / MEMBER SELF CHECK-IN BANNER (Shown when role = student) -->
+    <section id="student-portal-view" class="hidden mb-8">
+      <div class="bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 rounded-2xl p-6 sm:p-8 text-white shadow-xl">
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div>
+            <span class="px-3 py-1 rounded-full bg-white/20 text-xs font-semibold uppercase tracking-wider">Geo-Fenced Cloud Check-In</span>
+            <h3 class="text-2xl font-bold mt-2">Welcome back, Aarav Sharma (ID: CS-2026-01)</h3>
+            <p class="text-indigo-100 text-sm mt-1">Campus Wi-Fi & GPS Verified • Session Token: <span class="font-mono font-bold bg-black/20 px-2 py-0.5 rounded" id="banner-token">AC-8492</span></p>
+          </div>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+            <button onclick="studentSelfCheckIn()" id="self-checkin-btn" class="px-6 py-3.5 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 font-bold text-sm shadow-lg flex items-center justify-center gap-2 transition">
+              <i class="fa-solid fa-location-crosshairs"></i> Mark My Attendance Now
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="tab-dashboard" class="space-y-8">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+        <div class="glass-card rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Enrolled</span>
+            <div class="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-users"></i></div>
+          </div>
+          <p id="stat-total" class="text-3xl font-extrabold text-slate-900 mt-3">0</p>
+          <p class="text-xs text-slate-500 mt-1">Synced across cloud nodes</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Present Today</span>
+            <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-circle-check"></i></div>
+          </div>
+          <p id="stat-present" class="text-3xl font-extrabold text-emerald-600 mt-3">0</p>
+          <p id="stat-rate" class="text-xs text-emerald-600 font-medium mt-1">0% attendance rate</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Late Arrivals</span>
+            <div class="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-clock"></i></div>
+          </div>
+          <p id="stat-late" class="text-3xl font-extrabold text-amber-600 mt-3">0</p>
+          <p class="text-xs text-slate-500 mt-1">Checked in after 09:15 AM</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Absent</span>
+            <div class="w-9 h-9 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-user-xmark"></i></div>
+          </div>
+          <p id="stat-absent" class="text-3xl font-extrabold text-rose-600 mt-3">0</p>
+          <p class="text-xs text-slate-500 mt-1">Pending cloud verification</p>
+        </div>
+      </div>
+
+      <!-- Quick Roster + Activity Log -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 glass-card rounded-2xl p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-slate-900">Quick Attendance Marking</h3>
+            <button onclick="markAllPresent()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">Mark All Present</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs uppercase text-slate-400">
+                  <th class="py-3 px-2">Member</th>
+                  <th class="py-3 px-2">Department</th>
+                  <th class="py-3 px-2">Check-In</th>
+                  <th class="py-3 px-2">Status</th>
+                  <th class="py-3 px-2 text-right">Quick Action</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-6 shadow-sm flex flex-col">
+          <h3 class="font-bold text-slate-900 mb-4 flex items-center gap-2">
+            <i class="fa-solid fa-bolt text-amber-500"></i> Real-Time Cloud Log
+          </h3>
+          <div id="activity-feed" class="space-y-3 overflow-y-auto max-h-80 pr-1 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: FULL ROSTER -->
+    <section id="tab-roster" class="hidden space-y-6">
+      <div class="glass-card rounded-2xl p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div class="relative flex-1 max-w-md">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+            <input type="text" id="search-input" onkeyup="renderAll()" placeholder="Search by name, ID, or department..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <select id="status-filter" onchange="renderAll()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">All Statuses</option>
+            <option value="Present">Present</option>
+            <option value="Late">Late</option>
+            <option value="Absent">Absent</option>
+          </select>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase text-slate-400">
+                <th class="py-3 px-3">ID</th>
+                <th class="py-3 px-3">Name</th>
+                <th class="py-3 px-3">Department</th>
+                <th class="py-3 px-3">Timestamp</th>
+                <th class="py-3 px-3">Status</th>
+                <th class="py-3 px-3 text-right">Mark Attendance</th>
+              </tr>
+            </thead>
+            <tbody id="full-roster-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SMART QR & GEO-CHECK -->
+    <section id="tab-qr" class="hidden">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="glass-card rounded-2xl p-8 text-center shadow-sm flex flex-col items-center justify-center">
+          <span class="px-3 py-1 rounded-full bg-cyan-50 text-cyan-700 text-xs font-bold uppercase tracking-wider mb-3">Dynamic Cloud QR Token</span>
+          <h3 class="text-xl font-bold text-slate-900">Live Classroom / Office QR</h3>
+          <p class="text-sm text-slate-500 mt-1 max-w-sm">Students or employees scan this rotating cloud code to verify physical presence.</p>
+
+          <div class="my-6 p-5 bg-white rounded-2xl border-2 border-dashed border-indigo-200 shadow-inner">
+            <img id="qr-image" src="https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=AttendCloud-AC-8492" alt="Dynamic Attendance QR Code" class="w-44 h-44 mx-auto" />
+          </div>
+
+          <div class="flex items-center gap-3">
+            <span class="font-mono text-lg font-extrabold text-indigo-600 bg-indigo-50 px-4 py-1.5 rounded-xl" id="qr-code-text">AC-8492</span>
+            <button onclick="rotateQRToken()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+              <i class="fa-solid fa-arrows-rotate mr-1"></i> Rotate Token
+            </button>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-8 shadow-sm flex flex-col justify-between">
+          <div>
+            <h3 class="text-xl font-bold text-slate-900">Simulate Mobile QR Scan</h3>
+            <p class="text-sm text-slate-500 mt-1">Select any member below to simulate them scanning the live cloud QR code from their phone.</p>
+
+            <div class="mt-6 space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Select Member</label>
+                <select id="qr-member-select" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Verification Location</label>
+                <input type="text" value="Main Campus • Block A (GPS Verified)" readonly class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50 text-slate-600" />
+              </div>
+            </div>
+          </div>
+
+          <button onclick="simulateQRScan()" class="mt-6 w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 hover:opacity-95 text-white font-bold text-sm shadow-lg transition">
+            <i class="fa-solid fa-qrcode mr-2"></i> Verify & Check-In via Cloud
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ANALYTICS & REPORTS -->
+    <section id="tab-reports" class="hidden space-y-6">
+      <div class="glass-card rounded-2xl p-6 shadow-sm">
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Department-Wise Attendance Breakdown</h3>
+            <p class="text-xs text-slate-500">Live aggregation computed directly from cloud attendance records</p>
+          </div>
+          <button onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-2 transition">
+            <i class="fa-solid fa-file-excel"></i> Download CSV Report
+          </button>
+        </div>
+        <div id="department-bars" class="space-y-5"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Add Member Modal -->
+  <div id="add-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="font-bold text-lg text-slate-900">Register New Member</h3>
+        <button onclick="closeAddModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="addNewMember(event)" class="mt-4 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name</label>
+          <input type="text" id="new-name" required placeholder="e.g., Priya Verma" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Roll / Employee ID</label>
+          <input type="text" id="new-id" required placeholder="e.g., CS-2026-09" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Department</label>
+          <select id="new-dept" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+            <option value="Computer Science">Computer Science</option>
+            <option value="Electronics & IoT">Electronics & IoT</option>
+            <option value="Cloud Operations">Cloud Operations</option>
+            <option value="Business Analytics">Business Analytics</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAddModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Save to Cloud</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-xs font-medium flex items-center gap-2.5 translate-y-20 opacity-0 transition-all duration-300 z-50">
+    <i class="fa-solid fa-cloud-arrow-up text-cyan-400"></i>
+    <span id="toast-msg">Synced to cloud</span>
+  </div>
+
+  <script>
+    const DEFAULT_MEMBERS = [
+      { id: 'CS-2026-01', name: 'Aarav Sharma', dept: 'Computer Science', status: 'Present', time: '08:54 AM' },
+      { id: 'CS-2026-02', name: 'Ananya Gupta', dept: 'Computer Science', status: 'Present', time: '08:58 AM' },
+      { id: 'EC-2026-03', name: 'Rohan Mehta', dept: 'Electronics & IoT', status: 'Late', time: '09:22 AM' },
+      { id: 'CL-2026-04', name: 'Sneha Nair', dept: 'Cloud Operations', status: 'Present', time: '09:01 AM' },
+      { id: 'BA-2026-05', name: 'Kabir Singh', dept: 'Business Analytics', status: 'Absent', time: '—' },
+      { id: 'CS-2026-06', name: 'Ishita Patel', dept: 'Computer Science', status: 'Present', time: '08:49 AM' },
+      { id: 'EC-2026-07', name: 'Vikram Rao', dept: 'Electronics & IoT', status: 'Absent', time: '—' },
+      { id: 'CL-2026-08', name: 'Meera Joshi', dept: 'Cloud Operations', status: 'Late', time: '09:19 AM' }
+    ];
+
+    let members = JSON.parse(localStorage.getItem('attendcloud_members')) || structuredClone(DEFAULT_MEMBERS);
+    let logs = JSON.parse(localStorage.getItem('attendcloud_logs')) || [
+      { text: 'Cloud cluster initialized & synced 8 member records', time: '08:45 AM' },
+      { text: 'Ishita Patel checked in via Geo-Fence', time: '08:49 AM' },
+      { text: 'Aarav Sharma verified via Smart QR Token', time: '08:54 AM' }
+    ];
+
+    function saveState(logMessage) {
+      localStorage.setItem('attendcloud_members', JSON.stringify(members));
+      if (logMessage) {
+        const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        logs.unshift({ text: logMessage, time: now });
+        logs = logs.slice(0, 15);
+        localStorage.setItem('attendcloud_logs', JSON.stringify(logs));
+      }
+      document.getElementById('sync-time').textContent = 'Synced';
+      showToast(logMessage || 'Cloud database updated');
+      renderAll();
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 2600);
+    }
+
+    function getStatusBadge(status) {
+      if (status === 'Present') return '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">Present</span>';
+      if (status === 'Late') return '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">Late</span>';
+      return '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-700">Absent</span>';
+    }
+
+    function updateStatus(id, newStatus) {
+      const m = members.find(item => item.id === id);
+      if (!m) return;
+      m.status = newStatus;
+      m.time = newStatus === 'Absent' ? '—' : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      saveState(`${m.name} marked as ${newStatus}`);
+    }
+
+    function markAllPresent() {
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      members.forEach(m => {
+        if (m.status === 'Absent') {
+          m.status = 'Present';
+          m.time = now;
+        }
+      });
+      saveState('Bulk cloud update: All absent members marked Present');
+    }
+
+    function studentSelfCheckIn() {
+      updateStatus('CS-2026-01', 'Present');
+      const btn = document.getElementById('self-checkin-btn');
+      btn.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-600"></i> Checked In via Cloud';
+    }
+
+    function rotateQRToken() {
+      const code = 'AC-' + Math.floor(1000 + Math.random() * 9000);
+      document.getElementById('qr-code-text').textContent = code;
+      document.getElementById('banner-token').textContent = code;
+      document.getElementById('qr-image').src = `https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=AttendCloud-${code}`;
+      showToast(`New cloud QR session token generated: ${code}`);
+    }
+
+    function simulateQRScan() {
+      const id = document.getElementById('qr-member-select').value;
+      updateStatus(id, 'Present');
+    }
+
+    function switchTab(tabName) {
+      ['dashboard', 'roster', 'qr', 'reports'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium bg-indigo-600/20 text-cyan-300 border border-indigo-500/30 transition'
+          : 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition';
+      });
+    }
+
+    function switchRole(role) {
+      const isAdmin = role === 'admin';
+      document.getElementById('btn-role-admin').className = isAdmin
+        ? 'py-2 px-3 rounded-lg text-xs font-semibold bg-indigo-600 text-white shadow transition'
+        : 'py-2 px-3 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+      document.getElementById('btn-role-student').className = !isAdmin
+        ? 'py-2 px-3 rounded-lg text-xs font-semibold bg-indigo-600 text-white shadow transition'
+        : 'py-2 px-3 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+
+      document.getElementById('student-portal-view').classList.toggle('hidden', isAdmin);
+      document.getElementById('add-member-btn').classList.toggle('hidden', !isAdmin);
+      document.getElementById('role-badge').innerHTML = isAdmin
+        ? '<i class="fa-solid fa-shield-halved"></i> Administrator / Faculty Console'
+        : '<i class="fa-solid fa-user-graduate"></i> Student / Employee Self-Service Portal';
+    }
+
+    function openAddModal() {
+      document.getElementById('add-modal').classList.remove('hidden');
+      document.getElementById('add-modal').classList.add('flex');
+    }
+
+    function closeAddModal() {
+      document.getElementById('add-modal').classList.add('hidden');
+      document.getElementById('add-modal').classList.remove('flex');
+    }
+
+    function addNewMember(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-name').value.trim();
+      const id = document.getElementById('new-id').value.trim();
+      const dept = document.getElementById('new-dept').value;
+      members.unshift({ id, name, dept, status: 'Present', time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+      e.target.reset();
+      closeAddModal();
+      saveState(`Registered ${name} (${id}) to cloud roster`);
+    }
+
+    function exportCSV() {
+      const rows = [['Member ID', 'Full Name', 'Department', 'Status', 'Check-In Time']];
+      members.forEach(m => rows.push([m.id, m.name, m.dept, m.status, m.time]));
+      const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n');
+      const link = document.createElement('a');
+      link.setAttribute('href', encodeURI(csvContent));
+      link.setAttribute('download', `AttendCloud_Report_${new Date().toISOString().slice(0,10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('CSV attendance report downloaded');
+    }
+
+    function resetDemoData() {
+      members = structuredClone(DEFAULT_MEMBERS);
+      localStorage.removeItem('attendcloud_members');
+      localStorage.removeItem('attendcloud_logs');
+      saveState('Demo cloud workspace reset to defaults');
+    }
+
+    function renderAll() {
+      const total = members.length;
+      const present = members.filter(m => m.status === 'Present').length;
+      const late = members.filter(m => m.status === 'Late').length;
+      const absent = members.filter(m => m.status === 'Absent').length;
+      const rate = total ? Math.round(((present + late) / total) * 100) : 0;
+
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-present').textContent = present;
+      document.getElementById('stat-late').textContent = late;
+      document.getElementById('stat-absent').textContent = absent;
+      document.getElementById('stat-rate').textContent = `${rate}% attendance rate`;
+
+      // Dashboard Quick Table
+      const dashBody = document.getElementById('dashboard-table-body');
+      dashBody.innerHTML = members.slice(0, 6).map(m => `
+        <tr class="hover:bg-slate-50/80">
+          <td class="py-3 px-2 font-semibold text-slate-900">${m.name} <span class="block text-xs font-normal text-slate-400">${m.id}</span></td>
+          <td class="py-3 px-2 text-slate-600">${m.dept}</td>
+          <td class="py-3 px-2 font-mono text-xs text-slate-500">${m.time}</td>
+          <td class="py-3 px-2">${getStatusBadge(m.status)}</td>
+          <td class="py-3 px-2 text-right space-x-1">
+            <button onclick="updateStatus('${m.id}', 'Present')" title="Present" class="px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold">P</button>
+            <button onclick="updateStatus('${m.id}', 'Late')" title="Late" class="px-2 py-1 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold">L</button>
+            <button onclick="updateStatus('${m.id}', 'Absent')" title="Absent" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">A</button>
+          </td>
+        </tr>
+      `).join('');
+
+      // Full Roster Table with Filter
+      const query = (document.getElementById('search-input')?.value || '').toLowerCase();
+      const filter = document.getElementById('status-filter')?.value || 'ALL';
+      const filtered = members.filter(m => {
+        const matchesQuery = m.name.toLowerCase().includes(query) || m.id.toLowerCase().includes(query) || m.dept.toLowerCase().includes(query);
+        const matchesStatus = filter === 'ALL' || m.status === filter;
+        return matchesQuery && matchesStatus;
+      });
+
+      document.getElementById('full-roster-body').innerHTML = filtered.map(m => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-3 font-mono text-xs text-slate-500">${m.id}</td>
+          <td class="py-3 px-3 font-semibold text-slate-900">${m.name}</td>
+          <td class="py-3 px-3 text-slate-600">${m.dept}</td>
+          <td class="py-3 px-3 font-mono text-xs text-slate-500">${m.time}</td>
+          <td class="py-3 px-3">${getStatusBadge(m.status)}</td>
+          <td class="py-3 px-3 text-right space-x-1">
+            <button onclick="updateStatus('${m.id}', 'Present')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold">Present</button>
+            <button onclick="updateStatus('${m.id}', 'Late')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-semibold">Late</button>
+            <button onclick="updateStatus('${m.id}', 'Absent')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold">Absent</button>
+          </td>
+        </tr>
+      `).join('');
+
+      // QR Select Dropdown
+      document.getElementById('qr-member-select').innerHTML = members.map(m => `<option value="${m.id}">${m.name} (${m.id})</option>`).join('');
+
+      // Activity Feed
+      document.getElementById('activity-feed').innerHTML = logs.map(l => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-start justify-between gap-2">
+          <span class="text-slate-700 font-medium">${l.text}</span>
+          <span class="text-[11px] text-slate-400 shrink-0">${l.time}</span>
+        </div>
+      `).join('');
+
+      // Department Bars
+      const depts = [...new Set(members.map(m => m.dept))];
+      document.getElementById('department-bars').innerHTML = depts.map(d => {
+        const deptMembers = members.filter(m => m.dept === d);
+        const deptPresent = deptMembers.filter(m => m.status !== 'Absent').length;
+        const pct = Math.round((deptPresent / deptMembers.length) * 100);
+        return `
+          <div>
+            <div class="flex justify-between text-sm font-semibold mb-1.5">
+              <span>${d}</span>
+              <span class="text-indigo-600">${deptPresent}/${deptMembers.length} (${pct}%)</span>
+            </div>
+            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-indigo-600 to-cyan-400 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('current-date-display').textContent = new Date().toLocaleDateString('en-US', {
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+    });
+    renderAll();
+  </script>
+</body>
+</html>
